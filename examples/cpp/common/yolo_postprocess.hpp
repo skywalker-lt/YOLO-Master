@@ -125,6 +125,23 @@ inline Task InferTask(const std::vector<std::vector<int64_t>>& shapes, int num_l
 
 // ---- Post-processing --------------------------------------------------------
 
+// Per-class NMS, the Ultralytics default (`agnostic=False`): a box only suppresses boxes of its own class.
+// cv::dnn::NMSBoxes alone is class-agnostic, so of two overlapping objects of different classes it dropped a
+// box that Python keeps. As in ultralytics.utils.nms, every box is first shifted by class_id * 7680 px, so boxes
+// of different classes can never overlap.
+inline void NMSBoxesPerClass(const std::vector<cv::Rect>& boxes, const std::vector<float>& scores,
+                             const std::vector<int>& class_ids, float conf_thr, float iou_thr,
+                             std::vector<int>& keep) {
+    constexpr int kClassOffset = 7680;  // max_wh in ultralytics.utils.nms
+    std::vector<cv::Rect> shifted;
+    shifted.reserve(boxes.size());
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        const int offset = class_ids[i] * kClassOffset;
+        shifted.emplace_back(boxes[i].x + offset, boxes[i].y + offset, boxes[i].width, boxes[i].height);
+    }
+    cv::dnn::NMSBoxes(shifted, scores, conf_thr, iou_thr, keep);
+}
+
 inline std::vector<Result> PostprocessDetect(const float* data, const std::vector<int64_t>& shape,
                                              const Letterbox& lb, float conf_thr, float iou_thr) {
     std::vector<Result> results;
@@ -171,7 +188,7 @@ inline std::vector<Result> PostprocessDetect(const float* data, const std::vecto
         class_ids.push_back(best);
     }
     std::vector<int> keep;
-    cv::dnn::NMSBoxes(boxes, confidences, conf_thr, iou_thr, keep);
+    NMSBoxesPerClass(boxes, confidences, class_ids, conf_thr, iou_thr, keep);
     for (int idx : keep) {
         Result r;
         r.class_id = class_ids[idx];
@@ -299,8 +316,11 @@ inline std::vector<Result> PostprocessObb(const float* data, const std::vector<i
         r.box = boxes.back();
         candidates.push_back(r);
     }
+    std::vector<int> class_ids;
+    class_ids.reserve(candidates.size());
+    for (const Result& c : candidates) class_ids.push_back(c.class_id);
     std::vector<int> keep;
-    cv::dnn::NMSBoxes(boxes, confidences, conf_thr, iou_thr, keep);  // axis-aligned proxy NMS
+    NMSBoxesPerClass(boxes, confidences, class_ids, conf_thr, iou_thr, keep);  // axis-aligned proxy NMS
     for (int idx : keep) results.push_back(candidates[idx]);
     return results;
 }
@@ -363,7 +383,7 @@ inline std::vector<Result> PostprocessSegment(const float* det, const std::vecto
         keep.resize(boxes.size());
         for (size_t i = 0; i < keep.size(); ++i) keep[i] = static_cast<int>(i);
     } else {
-        cv::dnn::NMSBoxes(boxes, confidences, conf_thr, iou_thr, keep);
+        NMSBoxesPerClass(boxes, confidences, class_ids, conf_thr, iou_thr, keep);
     }
 
     const int new_w = lb.unpad.width;
