@@ -145,7 +145,9 @@ def deterministic_topk_indices(
             ranking_probabilities = probabilities - expert_priority.view(*priority_shape) * tie_tolerance
         return torch.argsort(ranking_probabilities, dim=1, descending=True, stable=True)[:, : int(top_k)]
 
-    # This path is used only for eager sparse inference, not for ONNX tracing.
+    # Eager sparse inference uses this loop, and so does tracing a Top-K router for export (e.g. ES_MOE with
+    # top_k < num_experts). The scattered value is therefore a tensor: the TorchScript tracer has no aten::scatter
+    # overload for a Python bool and stops with an internal assert (issue #318).
     available = torch.ones_like(probabilities, dtype=torch.bool)
     expert_ids = torch.arange(num_experts, device=probabilities.device, dtype=torch.long)
     expert_shape = [1, num_experts] + [1] * (probabilities.ndim - 2)
@@ -158,7 +160,7 @@ def deterministic_topk_indices(
         candidate_ids = torch.where(candidates, expert_ids, num_experts)
         selected = candidate_ids.amin(dim=1, keepdim=True)
         selections.append(selected)
-        available = available.scatter(1, selected, False)
+        available = available.scatter(1, selected, torch.zeros_like(selected, dtype=torch.bool))
     return torch.cat(selections, dim=1)
 
 

@@ -9,6 +9,7 @@ from ultralytics.nn.modules import LatentRouter
 from ultralytics.nn.modules._numeric import (
     all_reduce_mean,
     clamp_min_for_dtype,
+    deterministic_topk_indices,
     disabled_autocast,
     fp_clamp_floor,
     stable_normalize,
@@ -151,3 +152,12 @@ def test_gated_router_keeps_fp32_aux_statistics_and_activation_dtype_weights(rou
     assert stats["router_logits"].dtype == torch.float32
     assert {parameter.dtype for parameter in router.parameters()} == {torch.float32}
     assert torch.isfinite(weights).all()
+
+
+def test_deterministic_topk_indices_is_traceable():
+    """Exporting a Top-K router traces the tie-break loop; a Python-bool scatter value breaks the tracer (#318)."""
+    probabilities = torch.softmax(torch.randn(2, 4, 3, 3), dim=1)
+
+    traced = torch.jit.trace(lambda p: deterministic_topk_indices(p, 2), (probabilities,))
+
+    assert torch.equal(traced(probabilities), deterministic_topk_indices(probabilities, 2))
