@@ -1,6 +1,7 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
 import contextlib
+import inspect
 import pickle
 import re
 import threading
@@ -26,6 +27,7 @@ from ultralytics.nn.modules import (
     C3,
     C3TR,
     ELAN1,
+    ES_MOE,
     OBB,
     OBB26,
     PSA,
@@ -2221,6 +2223,27 @@ def torch_safe_load(weight, safe_only=None):
     return ckpt, file
 
 
+def _pin_es_moe_yaml_args(model):
+    """Write the configuration each loaded ES_MOE block was built with back into ``model.yaml``.
+
+    Training or resuming a checkpoint rebuilds the network from its stored YAML. A row such as
+    ``[-1, 1, ES_MOE, [256]]`` leaves the expert count and Top-K to the constructor defaults, which changed from 3
+    experts (all active) to 4 experts with Top-2 in bd2a71b. The released EsMoE checkpoints store such rows, so
+    ``YOLO("YOLO-Master-EsMoE-S.pt").train(...)`` built a different network: each block got a fourth expert and a new
+    router output layer with random weights, and Top-2 routing (issue #318). Rows that are already explicit are
+    rewritten with the same values.
+    """
+    cfg, layers = getattr(model, "yaml", None), getattr(model, "model", None)
+    if not isinstance(cfg, dict) or not isinstance(layers, nn.Sequential):
+        return
+    reduction_default = inspect.signature(ES_MOE.__init__).parameters["reduction"].default
+    for row, layer in zip([*cfg.get("backbone", []), *cfg.get("head", [])], layers):
+        if not isinstance(layer, ES_MOE) or len(row) < 4 or not isinstance(row[3], list) or not row[3]:
+            continue
+        top_k = layer.top_k if getattr(layer, "use_top_k", False) else None
+        row[3] = [row[3][0], layer.num_experts, getattr(layer, "reduction", reduction_default), top_k, *row[3][4:]]
+
+
 def load_checkpoint(weight, device=None, inplace=True, fuse=False):
     """Load single model weights.
 
@@ -2254,6 +2277,7 @@ def load_checkpoint(weight, device=None, inplace=True, fuse=False):
     model.task = getattr(model, "task", guess_model_task(model))
     if not hasattr(model, "stride"):
         model.stride = torch.tensor([32.0])
+    _pin_es_moe_yaml_args(model)  # train/resume rebuild from model.yaml must reproduce the stored ES_MOE blocks
 
     model = (model.fuse() if fuse and hasattr(model, "fuse") else model).eval().to(device)  # model in eval mode
 

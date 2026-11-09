@@ -466,9 +466,9 @@ The corresponding PyTorch FP32 baseline is `0.2036` mAP50-95. These values apply
 
 | Model | Params | GFLOPs | mAP50-95 | FPS¹ | Assets |
 |---|---:|---:|---:|---:|---|
-| **EsMoE-N** | 2.68M | 8.7 | 0.427 | 640.18 | [Weights](https://huggingface.co/gatilin/YOLO-Master-ckpts-v0/resolve/main/YOLO-Master-EsMoE-N/YOLO-Master-EsMoE-N.pt?download=true) · [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0_10/det/yolo-master-n.yaml) |
-| **EsMoE-S** | 9.69M | 29.1 | 0.489 | 423.87 | [Weights](https://huggingface.co/gatilin/YOLO-Master-ckpts-v0/resolve/main/YOLO-Master-EsMoE-S/YOLO-Master-EsMoE-S.pt?download=true) · [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0_10/det/yolo-master-s.yaml) |
-| **EsMoE-M** | 34.88M | 97.4 | 0.530 | 243.79 | [Weights](https://huggingface.co/gatilin/YOLO-Master-ckpts-v0/resolve/main/YOLO-Master-EsMoE-M/YOLO-Master-EsMoE-M.pt?download=true) · [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0_10/det/yolo-master-m.yaml) |
+| **EsMoE-N** | 2.68M | 8.7 | 0.427 | 640.18 | [Weights](https://huggingface.co/gatilin/YOLO-Master-ckpts-v0/resolve/main/YOLO-Master-EsMoE-N/YOLO-Master-EsMoE-N.pt?download=true) · [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0/det/yolo-master-esmoe-n-release.yaml) |
+| **EsMoE-S** | 9.69M | 29.1 | 0.489 | 423.87 | [Weights](https://huggingface.co/gatilin/YOLO-Master-ckpts-v0/resolve/main/YOLO-Master-EsMoE-S/YOLO-Master-EsMoE-S.pt?download=true) · [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0/det/yolo-master-esmoe-s-release.yaml) |
+| **EsMoE-M** | 34.88M | 97.4 | 0.530 | 243.79 | [Weights](https://huggingface.co/gatilin/YOLO-Master-ckpts-v0/resolve/main/YOLO-Master-EsMoE-M/YOLO-Master-EsMoE-M.pt?download=true) · [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0/det/yolo-master-esmoe-m-release.yaml) |
 | **EsMoE-L** | _evaluating_ | — | — | — | [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0_10/det/yolo-master-l.yaml) |
 | **EsMoE-X** | _pending_ | — | — | — | [YAML](https://github.com/Tencent/YOLO-Master/blob/main/ultralytics/cfg/models/master/v0_10/det/yolo-master-x.yaml) |
 
